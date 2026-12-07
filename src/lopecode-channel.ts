@@ -714,6 +714,21 @@ function sendCommand(
   });
 }
 
+// A hidden tab throttles rAF/timers, so the exporter stalls until the tool times out.
+// The page's eval handler runs straight off ws.onmessage, so it still answers when hidden.
+const VISIBILITY_PROBE_MS = Number(process.env.LOPECODE_VISIBILITY_PROBE_MS) || 2000;
+const HIDDEN_TAB_ERROR =
+  "The paired tab is hidden; a hidden tab freezes the runtime. Bring it to the foreground and retry.";
+
+async function pairedTabIsHidden(ws: ServerWebSocket): Promise<boolean> {
+  try {
+    const r = await sendCommand(ws, "eval", { code: "document.visibilityState" }, VISIBILITY_PROBE_MS);
+    return r?.ok === true && /hidden/.test(String(r.result));
+  } catch {
+    return false; // no answer in time: proceed as before
+  }
+}
+
 // --- MCP Tools ---
 mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
@@ -1556,6 +1571,12 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
           return { content: [{ type: "text", text: dynText }] };
         }
         return { content: [{ type: "text", text: `Unknown tool: ${req.params.name}` }], isError: true };
+      }
+    }
+
+    if (action === "fork" || action === "export-module") {
+      if (await pairedTabIsHidden(target.ws)) {
+        return { content: [{ type: "text", text: HIDDEN_TAB_ERROR }], isError: true };
       }
     }
 

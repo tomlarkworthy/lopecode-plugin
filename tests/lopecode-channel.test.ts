@@ -614,3 +614,92 @@ describe("session log resolution", () => {
     }
   });
 });
+
+/**
+ * A hidden tab throttles the runtime, so an export stalls until the tool times out.
+ * export_notebook asks the page for document.visibilityState first and fails fast on "hidden".
+ */
+describe("export_notebook visibility gate", () => {
+  type Page = "hidden" | "visible" | "silent";
+
+  async function exportWith(page: Page): Promise<{ text: string; isError: boolean; actions: string[] }> {
+    const proc = spawn(["bun", "run", CHANNEL_SCRIPT], {
+      env: { ...process.env as any, LOPECODE_PORT: "0", LOPECODE_VISIBILITY_PROBE_MS: "300" },
+      stdin: "pipe", stdout: "pipe", stderr: "pipe",
+    });
+    const decoder = new TextDecoder();
+    const errReader = (proc.stderr as ReadableStream<Uint8Array>).getReader();
+    const outReader = (proc.stdout as ReadableStream<Uint8Array>).getReader();
+    const send = (o: unknown) => proc.stdin.write(JSON.stringify(o) + "\n");
+    try {
+      let err = "";
+      const startBy = Date.now() + 10000;
+      while (Date.now() < startBy && !(/pairing token: (LOPE-\d+-\w+)/.test(err) && /WebSocket server on ws:\/\/127\.0\.0\.1:(\d+)/.test(err))) {
+        const { done, value } = await errReader.read();
+        if (done) break;
+        err += decoder.decode(value);
+      }
+      errReader.releaseLock();
+      const token = err.match(/pairing token: (LOPE-\d+-\w+)/)![1];
+      const port = Number(err.match(/WebSocket server on ws:\/\/127\.0\.0\.1:(\d+)/)![1]);
+
+      const ws = await connectWs(port);
+      await sendAndReceive(ws, { type: "pair", token, url: "file:///nonexistent/vis.html", title: "Vis" });
+      const actions: string[] = [];
+      ws.addEventListener("message", (ev: MessageEvent) => {
+        const m = JSON.parse(ev.data);
+        if (m.type !== "command") return;
+        actions.push(m.action);
+        if (m.action === "eval" && page !== "silent") {
+          ws.send(JSON.stringify({ type: "command-result", id: m.id, ok: true, result: `"${page}"` }));
+        } else if (m.action === "fork") {
+          ws.send(JSON.stringify({ type: "command-result", id: m.id, ok: false, error: "fork reached" }));
+        }
+      });
+
+      send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "t", version: "0" } } });
+      let buf = "";
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline) {
+        const { done, value } = await outReader.read();
+        if (done) break;
+        buf += decoder.decode(value);
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const msg = JSON.parse(line);
+          if (msg.id === 1) send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "export_notebook", arguments: {} } });
+          if (msg.id === 2) {
+            ws.close();
+            return { text: msg.result.content[0].text, isError: !!msg.result.isError, actions };
+          }
+        }
+      }
+      throw new Error("no tools/call response");
+    } finally {
+      outReader.releaseLock();
+      proc.kill();
+    }
+  }
+
+  it("fails fast without exporting when the tab is hidden", async () => {
+    const r = await exportWith("hidden");
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("hidden");
+    expect(r.text).toContain("foreground");
+    expect(r.actions).toEqual(["eval"]);
+  });
+
+  it("exports when the tab is visible", async () => {
+    const r = await exportWith("visible");
+    expect(r.actions).toEqual(["eval", "fork"]);
+    expect(r.text).toContain("fork reached");
+  });
+
+  it("exports as before when the page does not answer the probe", async () => {
+    const r = await exportWith("silent");
+    expect(r.actions).toEqual(["eval", "fork"]);
+    expect(r.text).toContain("fork reached");
+  });
+});
