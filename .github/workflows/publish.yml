@@ -84,7 +84,8 @@ jobs:
           if npm view "@lopecode/channel@${version}" version >/dev/null 2>&1; then
             echo "@lopecode/channel@${version} already published — skipping"
           else
-            npm publish --access public
+            # verbose: without it npm says nothing of a refused OIDC exchange, only a 404
+            npm publish --access public --loglevel verbose
           fi
 
       - name: Commit the refreshed dist/ to main

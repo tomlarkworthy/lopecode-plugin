@@ -4,8 +4,8 @@
   "description": "Pair program with Claude inside Lopecode notebooks. MCP server bridging browser notebooks and Claude Code.",
   "type": "module",
   "bin": {
-    "lopecode-channel": "./dist/lopecode-channel.mjs",
-    "@lopecode/channel": "./dist/lopecode-channel.mjs"
+    "lopecode-channel": "dist/lopecode-channel.mjs",
+    "channel": "dist/lopecode-channel.mjs"
   },
   "scripts": {
     "build": "bun run build.ts",
@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tomlarkworthy/lopecode-plugin"
+    "url": "git+https://github.com/tomlarkworthy/lopecode-plugin.git"
   },
   "homepage": "https://github.com/tomlarkworthy/lopecode-plugin#readme",
   "engines": {
