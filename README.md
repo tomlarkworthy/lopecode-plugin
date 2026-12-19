@@ -164,7 +164,7 @@ ANTHROPIC_API_KEY=… node verify-vanilla-instructions.mjs           # real Clau
 
 ANTHROPIC_BASE_URL=https://openrouter.ai/api \
 ANTHROPIC_AUTH_TOKEN=$OPENROUTER_API_KEY \
-ANTHROPIC_MODEL=xiaomi/mimo-v2.5-pro \
+ANTHROPIC_MODEL=xiaomi/mimo-v2.6-pro \
   node verify-vanilla-instructions.mjs                             # OpenRouter serves the
                                                                    # Anthropic Messages API, so
                                                                    # this needs no proxy

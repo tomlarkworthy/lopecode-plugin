@@ -53072,6 +53072,16 @@ function sendCommand(ws, action, params, timeout = 3e4) {
     ws.send(JSON.stringify({ type: "command", id: id2, action, params }));
   });
 }
+var VISIBILITY_PROBE_MS = Number(process.env.LOPECODE_VISIBILITY_PROBE_MS) || 2e3;
+var HIDDEN_TAB_ERROR = "The paired tab is hidden; a hidden tab freezes the runtime. Bring it to the foreground and retry.";
+async function pairedTabIsHidden(ws) {
+  try {
+    const r = await sendCommand(ws, "eval", { code: "document.visibilityState" }, VISIBILITY_PROBE_MS);
+    return r?.ok === true && /hidden/.test(String(r.result));
+  } catch {
+    return false;
+  }
+}
 mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
@@ -53857,6 +53867,11 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
           return { content: [{ type: "text", text: dynText }] };
         }
         return { content: [{ type: "text", text: `Unknown tool: ${req.params.name}` }], isError: true };
+      }
+    }
+    if (action === "fork" || action === "export-module") {
+      if (await pairedTabIsHidden(target.ws)) {
+        return { content: [{ type: "text", text: HIDDEN_TAB_ERROR }], isError: true };
       }
     }
     const result = await sendCommand(target.ws, action, params, timeout);

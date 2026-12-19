@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write        # to commit the refreshed dist/ back to main
+      id-token: write        # npm trusted publishing (OIDC): no token. npmjs.com names this repo and this file
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +30,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'   # trusted publishing needs npm 11.5.1 or later; Node 22 has npm 10
           registry-url: 'https://registry.npmjs.org'
 
       # npm ci so the published bundle is the one CI verified — see the note in ci.yml.
@@ -78,8 +79,6 @@ jobs:
           claude plugin validate .
 
       - name: Publish to npm if the version is new
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           if npm view "@lopecode/channel@${version}" version >/dev/null 2>&1; then

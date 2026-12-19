@@ -29,7 +29,7 @@
  * key runs this with no Anthropic key and no proxy:
  *
  *   ANTHROPIC_BASE_URL=https://openrouter.ai/api ANTHROPIC_AUTH_TOKEN=$OPENROUTER_API_KEY \
- *   ANTHROPIC_MODEL=xiaomi/mimo-v2.5-pro node verify-vanilla-instructions.mjs
+ *   ANTHROPIC_MODEL=xiaomi/mimo-v2.6-pro node verify-vanilla-instructions.mjs
  *
  * Two things that buys, and one it does not. It buys a genuinely empty config dir (an
  * interactive login cannot: the keychain entry is keyed per config dir), and it buys a harder

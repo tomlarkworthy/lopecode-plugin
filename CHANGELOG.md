@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 — unreleased
+
+- `export_notebook`, `fork_notebook` and `export_module` return an error at once when the paired tab is
+  hidden. A hidden tab freezes the runtime, so they waited until the tool timed out. The server asks the
+  page for `document.visibilityState` for 2 s (`LOPECODE_VISIBILITY_PROBE_MS`); with no answer it goes on as before.
+- Published from GitHub Actions with npm trusted publishing, without a token.
+
 ## 0.6.0 — 2026-10-04
 
 ### An LLM endpoint on the channel port, opt-in (`LOPECODE_LLM_RUNNER=1`)

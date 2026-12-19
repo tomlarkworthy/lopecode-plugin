@@ -154,7 +154,7 @@ jobs:
             unset ANTHROPIC_API_KEY
             export ANTHROPIC_BASE_URL=https://openrouter.ai/api
             export ANTHROPIC_AUTH_TOKEN="$OPENROUTER_API_KEY"
-            export ANTHROPIC_MODEL="${VANILLA_MODEL:-xiaomi/mimo-v2.5-pro}"
+            export ANTHROPIC_MODEL="${VANILLA_MODEL:-xiaomi/mimo-v2.6-pro}"
           fi
           set +e
           node verify-vanilla-instructions.mjs
