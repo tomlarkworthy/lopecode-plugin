@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.6.1 — unreleased
+## 0.6.1 — 2026-12-19
 
 - `export_notebook`, `fork_notebook` and `export_module` return an error at once when the paired tab is
   hidden. A hidden tab freezes the runtime, so they waited until the tool timed out. The server asks the
   page for `document.visibilityState` for 2 s (`LOPECODE_VISIBILITY_PROBE_MS`); with no answer it goes on as before.
 - Published from GitHub Actions with npm trusted publishing, without a token.
+- `bin` is written in npm's normalised form. npm 11 removed the old entries (`./dist/…`, `@lopecode/channel`) at publish.
 
 ## 0.6.0 — 2026-10-04
 
